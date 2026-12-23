@@ -24,4 +24,4 @@
 - Máximo de jogadores: informado manualmente.
 - Avatares são a inicial do apelido com cor; não há envio de imagem.
 - Notificações só dentro do site (sem push).
-- Os testes automáticos cobrem as regras no banco; os testes em navegador cobrem o fluxo principal, não os cinco modos.
+- Os testes em navegador cobrem o fluxo principal dos cinco modos; variações (empates, veto, cronômetro, anti-repetição) são testadas só no banco.

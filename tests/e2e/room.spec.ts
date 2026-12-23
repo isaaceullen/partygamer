@@ -40,7 +40,9 @@ test("criar, convidar, votar em segredo, revelar e recuperar", async ({ browser,
 
   await host.goto(roomUrl);
   await host.getByRole("button", { name: "Iniciar sessão" }).click();
-  await host.getByLabel("Voto secreto").check();
+  // A chave só muda quando o banco confirma.
+  await host.getByLabel("Voto secreto").click();
+  await expect(host.getByLabel("Voto secreto")).toBeChecked();
   await host.getByRole("button", { name: "Adicionar todos" }).click();
   for (const guest of [bia, caio]) {
     await guest.goto(`${roomUrl}/sessao`);
