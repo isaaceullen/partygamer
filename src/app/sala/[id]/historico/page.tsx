@@ -1,0 +1,70 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Button, Card, ErrorNote, Loading } from "@/components/ui";
+import { useRoom } from "@/features/room/provider";
+import { MODES } from "@/lib/game";
+import { rpc } from "@/lib/supabase";
+import type { Mode } from "@/lib/types";
+
+type Entry = {
+  id: string;
+  mode: Mode;
+  finished_at: string;
+  secret: boolean;
+  winner: string;
+  participants: string[];
+  tally: { name: string; votes: number }[];
+};
+
+export default function HistoryPage() {
+  const { state } = useRoom();
+  const [entries, setEntries] = useState<Entry[]>();
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState("");
+
+  async function load(offset: number) {
+    try {
+      const page = await rpc<Entry[]>("get_history", { p_room: state.room.id, p_offset: offset });
+      setEntries((list) => (offset ? [...(list ?? []), ...page] : page));
+      setMore(page.length === 20);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  useEffect(() => {
+    queueMicrotask(() => load(0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.session?.status]);
+
+  if (error) return <ErrorNote>{error}</ErrorNote>;
+  if (!entries) return <Loading />;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h1 className="text-2xl font-bold">Histórico</h1>
+      {entries.length === 0 && <p className="text-muted">As sessões concluídas aparecem aqui.</p>}
+      {entries.map((e) => (
+        <Card key={e.id}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-semibold">{e.winner}</h2>
+            <time dateTime={e.finished_at} className="text-sm text-muted">
+              {new Date(e.finished_at).toLocaleString("pt-BR")}
+            </time>
+          </div>
+          <p className="text-sm text-muted">
+            {MODES[e.mode].name}
+            {e.secret && " · voto secreto"} · {e.participants.join(", ")}
+          </p>
+          {e.tally.length > 0 && <p className="mt-2 text-sm">{e.tally.map((t) => `${t.name}: ${t.votes}`).join(" · ")}</p>}
+        </Card>
+      ))}
+      {more && (
+        <Button variant="secondary" onClick={() => load(entries.length)}>
+          Carregar mais
+        </Button>
+      )}
+    </div>
+  );
+}
