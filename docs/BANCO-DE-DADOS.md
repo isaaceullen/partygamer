@@ -20,5 +20,6 @@
 3. `..._sessions.sql`: os cinco modos.
 4. `..._state_and_security.sql`: estado da sala, histórico, estatísticas, permissões, tempo real e limpeza.
 5. `..._steam.sql`: cotas e bibliotecas.
+6. `..._steam_sync.sql`: andamento da atualização do catálogo (tabela `steam_sync`).
 
 Funções internas ficam no esquema `app`, que o navegador não chama. Os testes em `tests/integration` aplicam essas migrations num Postgres em memória (PGlite).

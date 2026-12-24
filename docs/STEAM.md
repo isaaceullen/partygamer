@@ -26,7 +26,7 @@ Depois faça um **Redeploy** (Deployments > ⋯ > Redeploy) para as variáveis v
 
 ## 3. Primeira carga do catálogo
 
-Na Vercel, em **Settings > Cron Jobs**, clique em **Run** na tarefa `/api/cron/steam-sync`. Ela baixa a lista de jogos; depois roda sozinha uma vez por dia e baixa só as mudanças. Se a primeira carga parar no meio, execute novamente.
+Na Vercel, em **Settings > Cron Jobs**, clique em **Run** na tarefa `/api/cron/steam-sync`. Ela baixa a lista de jogos; depois roda sozinha uma vez por dia e baixa só as mudanças. Se uma atualização parar no meio, clique em **Run** de novo: ela continua de onde parou.
 
 ## De onde vêm os dados
 
