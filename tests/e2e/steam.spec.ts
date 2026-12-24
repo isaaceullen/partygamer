@@ -17,6 +17,9 @@ test("buscar na Steam, ver detalhes e validar perfil", async ({ page }) => {
   await page.goto(`${roomUrl}/jogos`);
   await page.getByLabel("Nome do jogo").fill("Portal 2");
   await page.getByRole("button", { name: "Buscar" }).click();
+  // A capa do resultado precisa carregar de verdade.
+  const cover = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Adicionar Portal 2", exact: true }) }).locator("img");
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const details = page.waitForResponse((r) => r.url().includes("/api/steam/details"));
   await page.getByRole("button", { name: "Adicionar Portal 2", exact: true }).click();
   expect((await details).status()).toBe(200);

@@ -1,5 +1,6 @@
-// Busca reserva na loja Steam (endpoint NÃO oficial), usada quando o catálogo local não acha nada.
+// Busca na loja Steam (endpoint NÃO oficial): reserva do catálogo local e capas que faltam.
 import { z } from "zod";
+import { safeSteamImage } from "@/lib/steam/parse";
 import { authenticate, fail, steamFetch } from "@/lib/steam/server";
 
 const Query = z.string().trim().min(2).max(60);
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
     const body = await steamFetch(target);
     const items = (body.items ?? [])
       .filter((i: { type?: string }) => i.type === "app")
-      .map((i: { id: number; name: string }) => ({ appid: i.id, name: i.name }));
+      .map((i: { id: number; name: string; tiny_image?: string }) => ({ appid: i.id, name: i.name, image: safeSteamImage(i.tiny_image) }));
     return Response.json({ items });
   } catch (e) {
     return fail((e as Error).message, 502);

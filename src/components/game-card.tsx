@@ -5,10 +5,11 @@ import { PLATFORMS, imageFor } from "@/lib/game";
 import type { Game } from "@/lib/types";
 
 /** Capa do jogo; sem imagem disponível, mostra um cartão com o nome. */
-export function Cover({ game, className = "" }: { game: Pick<Game, "appid" | "details" | "name">; className?: string }) {
-  const src = imageFor(game);
-  const [failed, setFailed] = useState<string>();
-  if (!src || failed === src) {
+export function Cover({ game, fallback, className = "" }: { game: Pick<Game, "appid" | "details" | "name">; fallback?: string; className?: string }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  // Jogos novos nem sempre têm a capa no endereço padrão: tenta a imagem reserva antes do cartão com o nome.
+  const src = [imageFor(game), fallback].find((s) => s && !failed.includes(s));
+  if (!src) {
     return (
       <div className={`grid aspect-[460/215] place-items-center bg-gradient-to-br from-raised to-[#2a2350] p-3 text-center font-display font-bold ${className}`}>
         {game.name}
@@ -18,7 +19,7 @@ export function Cover({ game, className = "" }: { game: Pick<Game, "appid" | "de
   return (
     // As capas vêm direto do CDN da Steam, sem passar pelo servidor (economia do plano gratuito).
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} className={`aspect-[460/215] w-full object-cover ${className}`} />
+    <img src={src} alt="" loading="lazy" onError={() => setFailed((list) => [...list, src])} className={`aspect-[460/215] w-full object-cover ${className}`} />
   );
 }
 

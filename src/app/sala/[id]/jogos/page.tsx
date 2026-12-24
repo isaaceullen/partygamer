@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ExternalLink, Heart, Info, Plus, Search, Trash2 } from "lucide-react";
-import { GameCard } from "@/components/game-card";
+import { Cover, GameCard } from "@/components/game-card";
 import { useToast } from "@/components/toast";
 import { Button, Card, Input, Modal, Select, Toggle } from "@/components/ui";
 import { useRoom } from "@/features/room/provider";
@@ -10,7 +10,7 @@ import { OWNERSHIP_LABEL, PLATFORMS, ownershipSummary, storeUrl } from "@/lib/ga
 import { api, rpc } from "@/lib/supabase";
 import type { Game } from "@/lib/types";
 
-type Hit = { appid: number; name: string };
+type Hit = { appid: number; name: string; image?: string };
 const FILTERS = {
   all: "Todos",
   everyone: "Todos têm",
@@ -60,10 +60,18 @@ export default function Catalog() {
     e.preventDefault();
     setSearching(true);
     try {
-      let found = await rpc<Hit[]>("search_catalog", { p_query: query });
+      const found = await rpc<Hit[]>("search_catalog", { p_query: query });
+      const store = () => api<{ items: Hit[] }>(`/api/steam/search?q=${encodeURIComponent(query)}`);
       // Catálogo local vazio ou sem o jogo: consulta a loja.
-      if (!found.length) found = (await api<{ items: Hit[] }>(`/api/steam/search?q=${encodeURIComponent(query)}`)).items;
+      if (!found.length) return setHits((await store()).items);
       setHits(found);
+      // A loja completa as capas; se falhar, ficam as do endereço padrão.
+      store()
+        .then(({ items }) => {
+          const images = new Map(items.map((i) => [i.appid, i.image]));
+          setHits((now) => now && now.map((h) => ({ ...h, image: images.get(h.appid) ?? h.image })));
+        })
+        .catch(() => {});
     } catch (err) {
       toast((err as Error).message, "error");
     } finally {
@@ -106,7 +114,10 @@ export default function Catalog() {
                   const added = active.some((g) => g.appid === h.appid);
                   return (
                     <li key={h.appid} className="flex items-center justify-between gap-2 border-t border-line py-2 text-sm">
-                      <span>{h.name}</span>
+                      <div className="w-28 shrink-0 overflow-hidden rounded sm:w-32">
+                        <Cover game={{ appid: h.appid, name: h.name, details: null }} fallback={h.image} className="!p-1 text-[10px] leading-tight" />
+                      </div>
+                      <span className="min-w-0 flex-1">{h.name}</span>
                       <Button variant="secondary" disabled={added} onClick={() => add(h.appid, h.name)} aria-label={`Adicionar ${h.name}`}>
                         {added ? "Na sala" : <Plus className="size-4" aria-hidden />}
                       </Button>
