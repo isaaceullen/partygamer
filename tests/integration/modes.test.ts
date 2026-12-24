@@ -230,6 +230,21 @@ describe("vetos, anti-repetição e filtros", () => {
     expect(history).toHaveLength(2);
   });
 
+  it("só o anfitrião exclui uma sessão, e ela deixa de contar", async () => {
+    const room = await makeRoom(db, 1, 3);
+    const s = await makeSession(db, room, "chaos");
+    await start(room, s.sessionId);
+    const remove = (uid: string) => db.rpc(uid, "delete_session", { p_session: s.sessionId });
+    await expect(remove(room.users[1])).rejects.toThrow(/anfitrião/);
+    await expect(remove(await db.user())).rejects.toThrow(/anfitrião/);
+    await remove(room.host);
+    expect(await db.rpc(room.host, "get_history", { p_room: room.roomId })).toHaveLength(0);
+    expect((await db.rpc(room.host, "get_stats", { p_room: room.roomId })).sessions).toBe(0);
+    const games = (await db.rpc(room.host, "get_room_state", { p_room: room.roomId })).games;
+    expect(games.every((g: { wins: number }) => g.wins === 0)).toBe(true);
+    await expect(remove(room.host)).rejects.toThrow(/não encontrada/);
+  });
+
   it("filtra por jogos que todos possuem, sem presumir o desconhecido", async () => {
     const room = await makeRoom(db, 1, 3);
     for (const u of room.users) {

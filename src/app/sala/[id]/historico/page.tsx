@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, ErrorNote, Loading } from "@/components/ui";
+import { Trash2 } from "lucide-react";
+import { Button, Card, ErrorNote, Loading, Modal } from "@/components/ui";
 import { useRoom } from "@/features/room/provider";
 import { MODES } from "@/lib/game";
 import { rpc } from "@/lib/supabase";
@@ -18,7 +19,8 @@ type Entry = {
 };
 
 export default function HistoryPage() {
-  const { state } = useRoom();
+  const { state, act } = useRoom();
+  const [removing, setRemoving] = useState<Entry>();
   const [entries, setEntries] = useState<Entry[]>();
   const [more, setMore] = useState(false);
   const [error, setError] = useState("");
@@ -37,6 +39,11 @@ export default function HistoryPage() {
     queueMicrotask(() => load(0));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.session?.status]);
+
+  async function remove(id: string) {
+    setRemoving(undefined);
+    if (await act("delete_session", { p_session: id })) await load(0);
+  }
 
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!entries) return <Loading />;
@@ -58,8 +65,26 @@ export default function HistoryPage() {
             {e.secret && " · voto secreto"} · {e.participants.join(", ")}
           </p>
           {e.tally.length > 0 && <p className="mt-2 text-sm">{e.tally.map((t) => `${t.name}: ${t.votes}`).join(" · ")}</p>}
+          {state.me.is_host && (
+            <Button variant="danger" className="mt-3" onClick={() => setRemoving(e)}>
+              <Trash2 className="size-4" aria-hidden /> Excluir
+            </Button>
+          )}
         </Card>
       ))}
+      <Modal open={!!removing} title="Excluir sessão?" onClose={() => setRemoving(undefined)}>
+        {removing && (
+          <div className="flex flex-col gap-3 text-sm">
+            <p>
+              A sessão vencida por <strong>{removing.winner}</strong> sai do histórico e das estatísticas. Não dá para
+              desfazer.
+            </p>
+            <Button variant="danger" onClick={() => remove(removing.id)}>
+              Excluir sessão
+            </Button>
+          </div>
+        )}
+      </Modal>
       {more && (
         <Button variant="secondary" onClick={() => load(entries.length)}>
           Carregar mais

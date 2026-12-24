@@ -13,6 +13,7 @@
 - Veto, anti-repetição, filtros (gratuitos, todos têm, comporta o grupo).
 - Revelação com animação, confete, sons opcionais, compartilhamento e link da loja.
 - Reações, histórico, estatísticas.
+- O anfitrião pode excluir uma sessão concluída do histórico (com confirmação).
 - Layout para celular e computador, teclado, leitor de tela, redução de movimento.
 - PWA: instalação, ícones e tela "sem conexão".
 - Política de privacidade e exclusão dos próprios dados.

@@ -99,6 +99,13 @@ test("roleta, battle royale, match e caos", async ({ browser, page: host }) => {
     await expect(host.locator("time")).toHaveCount(4);
     await host.goto(`${roomUrl}/estatisticas`);
     await expect(host.getByText("4 sessão(ões) no total")).toBeVisible();
+    await guest.goto(`${roomUrl}/historico`);
+    await expect(guest.locator("time")).toHaveCount(4);
+    await expect(guest.getByRole("button", { name: "Excluir" })).toHaveCount(0);
+    await host.goto(`${roomUrl}/historico`);
+    await host.getByRole("button", { name: "Excluir" }).first().click();
+    await host.getByRole("button", { name: "Excluir sessão" }).click();
+    await expect(host.locator("time")).toHaveCount(3);
     await host.goto(`${roomUrl}/configuracoes`);
     await host.getByLabel("Nome da sala").fill(ROOM);
     await host.getByRole("button", { name: "Excluir definitivamente" }).click();
